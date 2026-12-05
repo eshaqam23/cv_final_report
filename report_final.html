@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detecting and Identifying Price Chart Patterns: Final Report</title>
+  <style>
+    :root {
+      --ink: #1d1f23;
+      --muted: #5b616b;
+      --rule: #dde1e6;
+      --panel: #f5f6f8;
+      --accent: #2e6f9e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #fff;
+      color: var(--ink);
+      font-family: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+      font-size: 18px;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 48px 20px 80px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    h1 {
+      font-size: 2.05rem;
+      line-height: 1.2;
+      margin: 0 0 14px;
+      font-weight: 700;
+    }
+
+    .authors {
+      font-size: 1.12rem;
+      margin: 0;
+    }
+
+    .affil {
+      color: var(--muted);
+      font-size: 0.98rem;
+      margin: 4px 0 0;
+    }
+
+    h2 {
+      font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 1.35rem;
+      margin: 48px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    h3 {
+      font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 1.05rem;
+      margin: 30px 0 6px;
+    }
+
+    h4 {
+      font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 22px 0 4px;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    figure {
+      margin: 26px 0 30px;
+    }
+
+    figure img,
+    figure svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    figcaption {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      margin-top: 10px;
+    }
+
+    figcaption b {
+      color: var(--ink);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      margin: 14px 0 22px;
+    }
+
+    th,
+    td {
+      text-align: left;
+      vertical-align: top;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    th {
+      font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      border-bottom: 2px solid var(--rule);
+    }
+
+    table.num td:not(:first-child),
+    table.num th:not(:first-child) {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    code {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 0.85em;
+      background: var(--panel);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    ol.refs {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      padding-left: 28px;
+    }
+
+    ol.refs li {
+      margin-bottom: 6px;
+    }
+
+    a {
+      color: var(--accent);
+    }
+
+    .draft {
+      font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 0.88rem;
+      background: #fff4d6;
+      border: 1px solid #e8c766;
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin: 0 0 20px;
+    }
+
+    .pending {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    @media (max-width:600px) {
+      body {
+        font-size: 16.5px;
+      }
+
+      main {
+        padding: 28px 16px 60px;
+      }
+
+      h1 {
+        font-size: 1.6rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <header>
+      <h1>Detecting and Identifying Price Chart Patterns</h1>
+      <p class="authors">Jake Gopal &nbsp;·&nbsp; Garrison Underwood &nbsp;·&nbsp; Adam Eshaq</p>
+      <p class="affil">ECE 5554 Computer Vision, Virginia Tech, Fall 2026 &nbsp;·&nbsp; Final report</p>
+    </header>
+
+    <figure>
+      <img src="imgs/yolo_pred.jpg">
+      <figcaption>Fig. 1 - Pattern Detection Test Sample. YOLO predictions with a confidence of at least 0.25.
+        Labels Legend: Head & Shoulders (White), Inverted Head & Shoulders (Teal), Double Top (Aqua), Double Bottom (Blue)</figcaption>
+    </figure>
+
+    <h2>Abstract</h2>
+
+    <p>Trading is a time-sensitive-activity. Traders often neeed to make quick decisions as to whether to buy or
+      sell a stock depending on the occurrence of common price chart patterns. We evaluated two different approaches
+      to recognize patterns in price charts. The first was a deterministic pipeline that doesn't require training. The
+      price line is extracted, peaks and troughs are found, and geometric rules are checked to identify patterns. The
+      second approach is a YOLO26m model that was trained on 800 labeled price charts. On our test set of 100 images,
+      the deterministic pipeline achieved an 51.9% F1 score while the YOLO26m model achieved 76.2%. YOLO is better for
+      this particular use case since it identifies a greater percentage of patterns in a reasonably fast time.</p>
+
+    <h2>Introduction</h2>
+
+    <p>Price charts model how a stock's price changes over time. There are some common patterns within price charts
+      for different stocks that signify a trend to traders. Some of which include <i>Head & Shoulders</i>,
+      <i>Inverted Head & Shoulders</i>, <i>Double top</i>, and <i>Double bottom</i>. Since trading is a time-sensitive
+      activity, traders often need to make quick decisions as to whether to buy or sell depending on the occurrence of
+      these common patterns. Monitoring price charts on a constant basis to identify these patterns is not necessarily in the
+      cards for everyone. The goal of this project is to evaluate two Computer Vision approaches' abilities to identify
+      these common patterns: a deterministic approach and a probabilistic approach.
+    </p>
+
+    <p>Most applications of this technology are naturally in the finance industry. Software applications exist that use
+      pattern recognition technology and alert users when a pattern arises. This technology can also serve as the basis
+      for intelligent trading recommendation systems based on stock price shifts.</p>
+
+    <p>There are other ways to identify these key patterns besides computer vision based models. Methods
+      for identifying these key patterns can also be implemented using the raw numerical stock price signals as an
+      input. Every price chart is essentially just a plot of price data. Assuming access to that price data exists, a
+      vision based model which is sensitive to changes in the visual aspects of the source's price chart may not
+      generalize as well. However, our focus is on the visual approach rather than the numerical one.</p>
+
+    <h2>Approach</h2>
+
+    <p>As previously stated, we are exploring two different approaches to pattern detection in price charts. The first
+      is deterministic in nature. That is to say, it isn't a model that needs to be trained, but rather uses digital
+      image processing techniques as well as geometric rules to identify these trends. The second is a YOLO26m model
+      that was trained on labeled data in order to do the same.</p>
+
+    <h3>Data</h3>
+    <p>The charts come from a public Roboflow Universe project (<code>hanoki6351-dnsink-com/patterns-gu8op</code>) that
+      we forked into our workspace [1]. The dataset contains 1,000 line charts of cryptocurrency prices. Each has a
+      white background with a blue price line. Refer to Figure 1 for an example of the price chart format. Each image also
+      comes prelabeled with assigned classes and bounding box coordinates. We split the dataset into 800 training
+      images, 100 validation images, and 100 test images. These test images will be used to test both the YOLO model and the
+      deterministic pipeline.</p>
+
+    <p>We used the <code>Roboflow</code> python library as well as their YOLO26 dataset export code in order to download
+      the images and labels locally for training and testing.</p>
+
+    <p>Initially, we were concerned that the models would not generalize to different formats of price charts. So, we
+      began searching for additional pre-labeled line chart datasets with sufficient examples to make training
+      effective. However, doing so was a real struggle since most price chart datasets that exist in abundance are in candlestick
+      format. We realized that it isn't a problem at all. An important judgement call we made was using only a singular dataset
+      with a very consistent image format to train and test our model. Generally speaking, a Computer Vision model that
+      is able to adapt to different environments is fantastic and actually desired. In the context of a software
+      application that incorporates pattern recognition in some capacity, we believe the pipeline should have one source of image
+      data with consistent formatting. It would not make sense to require the model to train on a variety of formats since we
+      would rather have high accuracy on the format of the singular image source in our pipeline.
+    </p>
+
+    <h3>Deterministic Pipeline Approach</h3>
+
+    <p>This part of the project is designed to use classical computer vision methods to determine the four price chart
+      patterns. This method allows us to compare results with the ML approach to statistically compute performance metrics.</p>
+
+    <h4>Step 1: Extracting the price line</h4>
+    <p>The first step is to extract the price line from each image in the dataset. Fortunately, each chart in the
+      Roboflow dataset is a blue line graph on a white background, which makes detecting the lines consistent. 
+      A blue color mask is used with a hue (100-140), saturation (>= 80), and value (>= 60) (HSV) threshold.
+      HSV was chosen, as opposed to RGB extraction, because hue remains constatnt across different lighting conditions,
+      which is more robust to JPEG compression artifacts. From Chapter 3 of the textbook, we learned about closing, 
+      which is a dilation followed by an erosion and fills in small gaps. We used closing with a 3x3 elliptic kernel to 
+      fill small gaps in the line. After closing, a column scan is used to identify the peaks and
+      troughs of the price line by averaging the highest and lowest pixel in each column, accounting for lines thicker
+      than one pixel. To account for columns with no pixels, linear interpolation was used to fill gaps.</p>
+
+    <h4>Step 2: Finding local extrema</h4>
+    <p>To find local extrema, the first step is to smooth the price line across eight standard deviations (2, 3, 4.5,
+      6.5, 9.5, 14, 20, 28 pixels). This step particularly helps identify the head and shoulders pattern.
+      Next, a derivative-of-Gaussian is applied to each standard deviation giving an approximation of the slope of the
+      price line. We then apply the first derivative test (learned back in Calculus 1) to identify local extrema.</p>
+
+    <h4>Step 3: Rules</h4>
+    <p>The output of the previous step is a list of local maxima (peaks) and minima (troughs) for each chart. This step
+      analyzes the list for every five consecutive points, and determine whether they fall into one of two categories. 
+      The first category is an M shape which means the pattern is a double top or an inverted head and shoulders.
+      The second category is a W shape which means the pattern is a double bottom or a head and shoulders. Once
+      classified, a double top/bottom test and head and shoulders test are run. The double top/bottom compares the two outer 
+      peaks/troughs to the middle through/peak and requires a difference of 15 pixels to ignore noise. Then, the test
+      checks if the outer peaks/throughs extend past the middle trough/peak. The head and shoulders test checks to see
+      if the difference from the proposed head and the average neckline is at least 15 pixels, again to ignore noise. 
+      The test checks if both shoulder sit above the neckline and if the head is at least 10% above the highest shoudler.
+      Finally, it checks if the shoulders are within 35% of height. Both tests provide a confidence score with the output. From
+      these results bounding boxes are constructed. The x values are the begining extrema to the last extrema in the list from step 2. 
+      Boxes must be between 40 and 300 pixels, otherwise they are discarded as noise. The y values are determined from the results of the test, 
+      with padding of 9.5% for double top/bottom and 5% for head and shoulders to make viewing easier.</p>
+
+    <h3>ML approach: YOLO26</h3>
+    <p>YOLO stands for <i>You Only Look Once</i> and is a family of Computer Vision models developed by Ultralytics.
+      The model family we are using is YOLO26. The YOLO26 family has 5 size variants: Nano (n), Small (s), Medium (m),
+      Large (l), and Extra Large (x) [2]. We used the Medium model, with roughly 20.4 million parameters [2]. We
+      selected this model to achieve a balance between latency and accuracy. Too small of a model and it may miss too
+      many patterns. Too large of a model and the time to identify a pattern may be too long.
+    </p>
+    <p>
+      We utilized the <code>ultralytics</code> Python library to import the YOLO26m model. We also imported a GPU
+      supported version of the <code>torch</code> library. Training on the CPU would be too slow. We then trained the model
+      on our 800 training images for 100 epochs with a batch size of 16 and a resolution of 640 pixels. The batch size
+      was the default and 640 was the benchmark resolution for the model [2]. We also had 100 validation images during
+      the training process.
+    </p>
+    <p>
+      The training process took roughly 6.5 hours. The best weights from the 100 epochs was the set of weights that
+      achieved the highest validation MAP50-95, a stricter measure of accuracy of the model with a smaller tolerance for the
+      bounding box fit. This set of weights will be used on the testing set and compared with the deterministic approach. Refer
+      to Figure 1 for an test example labeled with these weights.
+    </p>
+
+    <h2>Experiments and results</h2>
+
+    <h3>Test data</h3>
+
+    <p>Once again, the test data is comprised of 100 price charts from the dataset used for training. Figure 2
+      shows the a raw test image that the approaches will be tested on. Figure 3 shows the image ground truth
+      labels.
+    </p>
+
+    <figure>
+      <img src="imgs/raw_image.jpg">
+      <figcaption>Fig. 2 - Raw test image</figcaption>
+    </figure>
+
+    <figure>
+      <img src="imgs/orig_labels.png">
+      <figcaption>Fig. 3 - Test image with original labels. Labels Legend: Head & Shoulders (Teal), Inverted Head &
+        Shoulders (Purple), Double
+        Top (Lime), Double Bottom (Red)</figcaption>
+    </figure>
+
+    <h3>Metrics</h3>
+
+    <p>The metrics being tested include: Precision, Recall, F1, and MAP50.
+    </p>
+
+    <p>First let's discuss the foundations of these metrics. A prediction in the context of a machine learning model
+      needs to be categorized as a success or failure depending on its output to figure out how accurate the model is.
+      Computer Vision approaches can be evaluated in a very similar manner. In order to calculate our target metrics,
+      we first tally the number of true positives (TP), false positives (FP), and false negatives (FN). A TP is
+      determined by a few factors [3]. The first is whether the class prediction is correctly labeled. The second is
+      whether the bounding box drawn is in the right place. This is determined by a statistic called Intersection over Union
+      (IoU). It's a statistic that measures the amount of overlap in two regions [3]. If IoU meets a threshold, the
+      prediction has been drawn in the right place. The final factor is that of the confidence of the prediction. If the class
+      prediction is above a threshold and all the other requirements have been met, the prediction is classified as a TP. A FP
+      could be counted for a few reasons. Either the class prediction is wrong, the IoU was not high enough to consider the box
+      placed in the right location, or there is no ground truth box there in the first place. A FN essentially entails
+      no bounding box being placed where there should be a prediction. For our tests, our IoU is 0.5. We didn't have a
+      separate set of images to choose the confidence threshold with, so we randomly split the test images into two
+      halves. Each half uses whichever threshold gave the best F1 score on the other half. This came out to 0.54 and 0
+      for the deterministic pipeline and 0.43 and 0.45 for YOLO. Our TPs, FPs, and FNs
+      are all tallied for each class and serve as the basis for our metrics calculations.
+    </p>
+
+    <p>The first evaluated metric is <i>precision</i>. Precision is a measure of the percentage of positive predictions
+      that were true positives [3]. So, for every time our approach drew a bounding box somewhere, precision is the
+      likelihood that a pattern was identified accurately. The equation is shown below.</p>
+
+    <figure>
+      <img src="imgs/precision.png">
+      <figcaption>Fig. 4 - Precision equation.</figcaption>
+    </figure>
+
+    <p>The next metric is <i>recall</i>. Recall is a measure of the percentage of ground truth bounding boxes the
+      approach that were true positives [3]. That is to say, recall is the percentage of ground truth patterns in the image that
+      the approach was able to detect.</p>
+
+    <figure>
+      <img src="imgs/recall.png">
+      <figcaption>Fig. 5 - Recall equation.</figcaption>
+    </figure>
+
+    <p>The next is <i>F1</i>. F1 is most commonly defined as the harmonic mean of precision and recall [3]. That is to
+      say, to have a high F1 score, the precision and recall both need to perform well. If precision is poor yet recall is great, the
+      model F1 score will suffer as a result.
+    </p>
+
+    <figure>
+      <img src="imgs/f1.png">
+      <figcaption>Fig. 6 - F1 equation.</figcaption>
+    </figure>
+
+    <p>The last is <i>AP50</i>. There are a few different parts to this metric. The first is the acronym, AP. AP stands
+      for average precision and AP is equal to the area under the precision-recall curve [3]. The precision-recall curve is a graph that 
+      details how the precision gets affected by changes to the confidence threshold, the threshold that needs to be met to consider a prediction. If the precision
+      remains relatively high throughout, that tells us that a lower confidence threshold can be used and the precision would
+      still perform well. The second is the 50. The 50 represents the IoU that was used to determine what constituted a match, which
+      affected the tally of TP, FP, and FN.</p>
+
+    <figure>
+      <img src="imgs/sample_precision_recall.png">
+      <figcaption>Fig. 7 - Example precision-recall curve.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="imgs/ap.png">
+      <figcaption>Fig. 8 - AP calculation. Ri and Ri-1 are the current recall and the recall in the last iteration, and
+        Pi is the best precision at recall Ri or higher.</figcaption>
+    </figure>
+
+    <h3>Parameter selection</h3>
+
+    <p>The deterministic approach is highly sensative to the choice of parameters. A decent bit a tuning was required to select these parameters to achieve
+      the best results. The following table shows each of the selected parameters, their values, and why they were chosen.
+    </p>
+
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Parameter</th><th>Value</th><th>Why</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>HSV blue range</td><td>H 100-140, S ≥ 80, V ≥ 60</td><td>To select the blue line (pure blue ~= 120) & exclude white background or JPEG artifacts</td></tr>
+        <tr><td>Closing kernel</td><td>3x3</td><td>Common value</td></tr>
+        <tr><td>Smoothing scales σ</td><td>2 to 28 px, 1.45x apart</td><td>Tuned over three attempts</td></tr>
+        <tr><td>Minimum pattern height</td><td>15 px</td><td>Tuned to ignore small changes (noise)</td></tr>
+        <tr><td>Box width</td><td>40-300 px</td><td>From the labeled box widths of Roboflow dataset</td></tr>
+        <tr><td>Double top/bottom tolerance</td><td>0.8 x swing</td><td>From the Roboflow dataset labels</td></tr>
+        <tr><td>H&amp;S head margin / shoulder / neckline</td><td>10% / 35% / 35% of height</td><td>Manual tuning after researching pattern definition</td></tr>
+        <tr><td>NMS IoU</td><td>0.5</td><td>Common value</td></tr>
+        <tr><td>Confidence threshold</td><td>0</td><td>Keeps all predictions</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>A few notes on some of the chosen parameters. Tuning the minimum pattern height was important to ignore false positives. It is possible that
+      tuning to different values could have improved the results. However, for all tuning and testing, only 100 images were used as a reference. Once
+      the scores seemed satisfactory, the parameters were not changed and tested on the full 1000 image dataset. The head and shoulders parameters were
+      the most important values to tune. Some research was done across previous work to determine if there were common values, but none of the common values
+      seemed to work well for our dataset. Instead, we started with values that seemed to work well and then tuned them manually to achieve the best result on the
+      100 reference images. Finally, setting the confidence threshold to 0 was important to compare all detections with the YOLO model. In practice,
+      tuning a threshold would likely improve the precision score of the pipeline, with the tradeoff of lowering recall. 
+    </p>
+
+    <h3>Comparing the two methods</h3>
+
+    <p>The deterministic pipeline performed worse than the YOLO model on every metric. Its precision seemed to be
+      highest on the double bottom pattern with a precision of 59.7%. Its average precision was 53.5%, so about one
+      in two predictions were correct. Its recall was highest on the double top with a recall of 66.4%. The recall
+      for the rest of the patterns were lower so its average recall was 51.2%. About half of ground truth patterns
+      were identified. Since precision and recall were around 50%, the F1 score was 51.9%. The average AP50 across
+      patterns was 32.6%. This says that the pipeline's confidence scores don't do a good job
+      of telling its correct predictions apart from its incorrect ones.
+    </p>
+
+    <p>YOLO, however, did fairly well. The average precision was 75.9%, so about three in four of the patterns
+      identified are accurately placed. The average recall was 76.7% so about three in four of the ground truth
+      patterns were accurately identified. The average F1 was 76.2%. The average AP50 was 81.8% which means that
+      decreasing the confidence threshold would likely not poorly affect precision.
+    </p>
+
+    <div class="table-wrap">
+      <table class="num">
+        <tr>
+          <th>Class</th>
+          <th>Det. P</th>
+          <th>Det. R</th>
+          <th>Det. F1</th>
+          <th>Det. AP50</th>
+          <th>YOLO P</th>
+          <th>YOLO R</th>
+          <th>YOLO F1</th>
+          <th>YOLO AP50</th>
+          <th>Boxes</th>
+        </tr>
+        <tr>
+          <td>Double bottom</td>
+          <td>59.7</td>
+          <td>52.6</td>
+          <td>55.9</td>
+          <td>35.6</td>
+          <td>73.5</td>
+          <td>79.1</td>
+          <td>76.2</td>
+          <td>81.8</td>
+          <td>852</td>
+        </tr>
+        <tr>
+          <td>Double top</td>
+          <td>52.0</td>
+          <td>66.4</td>
+          <td>58.4</td>
+          <td>41.2</td>
+          <td>75.1</td>
+          <td>77.4</td>
+          <td>76.2</td>
+          <td>80.4</td>
+          <td>634</td>
+        </tr>
+        <tr>
+          <td>Head & shoulders</td>
+          <td>47.6</td>
+          <td>41.8</td>
+          <td>44.5</td>
+          <td>25.1</td>
+          <td>75.3</td>
+          <td>76.6</td>
+          <td>76.0</td>
+          <td>83.4</td>
+          <td>402</td>
+        </tr>
+        <tr>
+          <td>Inverted H&S</td>
+          <td>54.7</td>
+          <td>44.1</td>
+          <td>48.8</td>
+          <td>28.4</td>
+          <td>79.6</td>
+          <td>73.5</td>
+          <td>76.4</td>
+          <td>81.5</td>
+          <td>490</td>
+        </tr>
+        <tr>
+          <td><b>Macro</b></td>
+          <td><b>53.5</b></td>
+          <td><b>51.2</b></td>
+          <td><b>51.9</b></td>
+          <td><b>32.6</b></td>
+          <td><b>75.9</b></td>
+          <td><b>76.7</b></td>
+          <td><b>76.2</b></td>
+          <td><b>81.8</b></td>
+          <td></td>
+        </tr>
+      </table>
+    </div>
+
+    <p>The deterministic pipeline does run faster, however. On average, the pipeline ran in 31.4 ms per chart on a CPU.
+      This is about three times faster than the YOLO model which ran in about 94.1 ms per chart on average on a GPU.
+      On a CPU, the YOLO model took about 425 ms per chart. The above results are mostly expected. The YOLO26m model had 
+      roughly the same performance on the validation set, so these results are not entirely unexpected. 
+      It also is not surprising that the deterministic pipeline runs much faster. These make sense.
+    </p>
+
+    <h2>Qualitative results</h2>
+
+    <figure>
+      <img src="imgs/comparison1.png">
+      <figcaption>Fig. 9 - DOGEUSDT_4h_1702008000000_png left side. YOLO on the left. Deterministic on the right.
+      </figcaption>
+    </figure>
+
+    <figure>
+      <img src="imgs/comparison2.png">
+      <figcaption>Fig. 10 - DOGEUSDT_4h_1702008000000_png right side. YOLO on the left. Deterministic on the right.
+      </figcaption>
+    </figure>
+
+    <figure>
+      <img src="imgs/comparison3.png">
+      <figcaption>Fig. 11 - DOGEUSDT_30m_1660608000000_png left side. YOLO on the left. Deterministic on the right.
+      </figcaption>
+    </figure>
+
+    <figure>
+      <img src="imgs/comparison4.png">
+      <figcaption>Fig. 12 - DOGEUSDT_30m_1660608000000_png right side. YOLO on the left. Deterministic on the right.
+      </figcaption>
+    </figure>
+
+    <p>The above data gives us some interesting information as to the scenarios with which the approaches fail. There
+      is a trend where the largest patterns get missed. Both the YOLO model and the deterministic approach seem to have
+      this issue. This is likely because the larger patterns usually are comprised of a significant amount more
+      fluctuations than the smaller patterns. We would likely need to train our YOLO model on more data with these larger patterns to
+      achieve greater recall in these cases.
+    </p>
+
+    <h2>Conclusion</h2>
+    <p>To recap, we explored two different approaches for identifying patterns in price charts using Computer
+      Vision. The goal was to figure out which is better in this context. A few applications we were considering were
+      finance software applications or stock performance prediction systems. The first approach was a deterministic
+      one that relied on geometric rules to identify patterns in the image. The second was a probabilistic approach,
+      training a YOLO26m model in order to identify price charts within the image.
+    </p>
+    <p>We evaluated both of these approaches on the following metrics: precision, recall, F1, and AP50. We also noted
+      the average runtime of the approach per price chart. Our findings indicated that the YOLO model performed
+      significantly better across the board on all metrics for all classes. The deterministic pipeline did significantly
+      worse but demonstrated a much quicker runtime at about 3 times the speed of the YOLO model on a GPU.
+    </p>
+    <p>While it is true that the deterministic pipeline is much faster than the YOLO model, YOLO is still better for
+      this use case. In the finance space, time is essential, but recall is even more so. A pipeline that misses more
+      of the key fluctuations in a price chart is not as reliable regardless of how fast it identifies patterns. If
+      the model can't identify a particular pattern to alert the user, the user could lose out on a lot of money. Besides,
+      the YOLO model still runs on the image in a tenth of a second on average. This is perfectly fine in the context
+      given YOLO's recall is about 25 percentage points higher.</p>
+    <p>Use of the YOLO model does have a key caveat, however. It does not generalize well to different data sources.
+      This means if two different price chart sources have different image formats (different colors, line thicknesses,
+      etc...), the application would be better served using a model that is trained on data in that format. This may seem obvious
+      but is the one key limitation.
+    </p>
+    <p>In analyzing the deterministic pipeline, we noticed that closing did not have a significant impact on the overall performance
+      of the system. This is likely because the price line is already thick enough to not have gaps. In analysis on other datasets, 
+      closing could be more important. Another oberservation of note, connecting to material from class, is the use of a Hough Transform.
+      The Hough Transform was a step we wanted to include in the deterministic pipeline to compare the results with the method used in this report.
+      However, the results of this approach was satisfactory enough, with the time constraints of the project, that we did not implement the Hough Transform.
+      One reseaon the Hough Transform may not have been necessary is because the price chart contained one continuous line. Normally, a price chart
+      may have a gride like background, were the system may mistake price lines for the background chart lines. Given that situation, a Hough Transform may
+      have been more useful to identify the price line and ignore the background lines.
+    </p>
+    <p>In order to improve the ML approach, a natural next step would be to increase the amount of data used in
+      training. One of our biggest challenges this semester was finding pre-labeled line-chart data. One approach could be
+      manually labeling more data in the same format in order to increase model precision and recall to ensure it is reliable
+      enough to be used in industry.
+    </p>
+
+    <h2>References</h2>
+    <ol class="refs">
+      <li>[1] hanoki6351-dnsink-com, “Patterns Dataset,” Roboflow. Accessed: Dec. 04, 2026. [Online]. Available:
+        https://universe.roboflow.com/hanoki6351-dnsink-com/patterns-gu8op</li>
+      <li>[2] Ultralytics, “Ultralytics YOLO26,” Ultralytics Docs. Accessed: Dec. 04, 2026. [Online]. Available:
+        https://docs.ultralytics.com/models/yolo26</li>
+      <li>[3] T. M, “Object Detection Metrics,” Roboflow. Accessed: Dec. 04, 2026. [Online]. Available:
+        https://roboflow.com/blog/object-detection-metrics</li>
+    </ol>
+
+    <h2>Use of generative AI</h2>
+    <p>We used Claude (Anthropic, Claude Opus 5.5, through claude.ai) during the project. For the proposal it helped us
+      scope the project, as described there. It helped us with the HTML and CSS for the webpage. AI was also used to assist
+      in identifying bugs in the deterministic code. AI also assisted with issues in Python syntax, when the author was stuck.
+      It also helped with code comments. It helped with the README.md documentation file.</p>
+
+    <h2>Contributions</h2>
+    <p>Adam: Acquired the dataset and trained the YOLO26m model to acquire the best weights.</p>
+    <p>Garrison: Deterministic pipeline development.</p>
+    <p>Jake: Came up with the project idea, built evaluation code that runs both approaches on test charts and computes metrics. Edited video.</p>
+  </main>
+</body>
+
+</html>
